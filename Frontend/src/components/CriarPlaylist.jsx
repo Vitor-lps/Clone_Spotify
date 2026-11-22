@@ -57,7 +57,7 @@ export default function CriarPlaylist({onClose, onCreated}) {
                     <button type="submit"
                     disabled={loading}
                     className="btn-blood flex-1 rounded-full py-3 font-bold text-cream">
-                        {loading ? 'Criando...' : 'Crair'}
+                        {loading ? 'Criando...' : 'Criar'}
                     </button>
                     </div>                
             </form>

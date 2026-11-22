@@ -7,11 +7,12 @@ import { IoMdSearch, IoMdHome, IoIosMusicalNotes } from "react-icons/io";
 import { FaCirclePlay, FaCirclePause } from "react-icons/fa6";
 import { GrChapterNext, GrChapterPrevious } from "react-icons/gr";
 import { FaVolumeUp } from "react-icons/fa";
+import ModalCadastro from '../components/ModalCadastro';
 
 export default function Landing() {
     const [songs, setSongs] = useState([]);
     const [playlists, setPlaylists] = useState([]);
-
+    const [modalSong, setModalSong] = useState(null)
     useEffect(() => {
         api.get('/songs-preview')
             .then((res) => {
@@ -82,14 +83,6 @@ export default function Landing() {
 
                 <header className="flex items-center gap-4 border-b border-white/5 px-8 py-4">
                     <div className="flex items-center gap-4">
-                        <div className="flex gap-2">
-                            <button className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-muted">
-                                ←
-                            </button>
-                            <button className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-muted">
-                                →
-                            </button>
-                        </div>
 
                         <div className="relative w-72">
                             <input
@@ -136,7 +129,7 @@ export default function Landing() {
                     {songs.length > 0 && (
                        <Carrossel titulo="Músicas em alta">
                         {songs.map((song) => (
-                            <Link key={song.id} to="/register" className='group w-44 shrink-0 rounded-2xl bg-surface p-3 transition hover:bg-white/5'>
+                            <div key={song.id} onClick={() => setModalSong(song)} to="/register" className='group w-44 shrink-0 cursor-pointer rounded-2xl bg-surface p-3 transition hover:bg-white/5'>
                                 <div className='relative aspect-square w-full overflow-hidden rounded-xl bg-gradient-to-br from-purple-900/50 to-red-900/30'>
                                 {song.album?.cover ? (
                                     <img src={song.album.cover} alt={song.title} className='h-full w-full object-cover' />
@@ -149,7 +142,7 @@ export default function Landing() {
                                 <h3 className='mt-2 truncate text-sm font-bold'>{song.title}</h3>
                                 <p className='truncate text-xs text-muted'>{song.album?.artist?.name || 'Artista'}</p>
                                 <p className='mt-1 font-mono text-xs text-accent'>{formatDuration(song.duration)}</p>
-                            </Link>
+                            </div>
                         ))}
                        </Carrossel>
                     )}
@@ -157,9 +150,10 @@ export default function Landing() {
                     {playlists.length > 0 && (
                         <Carrossel titulo="Suas Playlists">
                             {playlists.map((playlist) => (
-                                <Link key={playlist.id}
+                                <div key={playlist.id}
+                                onClick={() => setModalSong(playlist)}
                                 to="/register"
-                                className='group w-44 shrink-0 rounded-2xl bg-surface p-3 transition hover:bg-white/5'>
+                                className='group w-44 shrink-0 cursor-pointer rounded-2xl bg-surface p-3 transition hover:bg-white/5'>
                                     <div className='relative aspect-square w-full overflow-hidden rounded-xl bg-gradient-to-br from-purple-900/50 to-red-900/30'>
                                     {playlist.cover ? (
                                         <img src={playlist.cover} alt={playlist.name} className='h-full w-full object-cover' />
@@ -171,7 +165,7 @@ export default function Landing() {
                                     </div>
                                     <h3 className='mt-2 truncate text-sm font-bold'>{playlist.name}</h3>
                                     <p className='truncate text-xs text-muted'>{playlist.total_song || 0} músicas</p>
-                                </Link>
+                                </div>
                             ))}
                         </Carrossel>
                     )}
@@ -231,6 +225,10 @@ export default function Landing() {
                     </Link>
                 </div>
             </div>
+            {modalSong && (
+                <ModalCadastro song={modalSong}
+                onClose={() => setModalSong(null)}/>
+            )}
         </div>
     );
 }
