@@ -11,20 +11,29 @@ export default function CriarPlaylist({onClose, onCreated}) {
         evento.preventDefault();
         setLoading(true)
 
+        let novaPlaylist = null
+
         try {
-            const resposta = await api.post('/playlist', {
+            const resposta = await api.post('/playlists', {
                 name,
                 description,
             });
 
-            toast.success('Playlist criada!')
-            onCreated(resposta.data.data)
-            onClose()
-        } catch (erro) {
+            novaPlaylist = resposta.data.data
+        }catch (erro) {
             toast.error('Erro ao criar playlist')
-        }finally {
             setLoading(false)
+            return
         }
+
+        toast.success('Playlist criada')
+
+        if (onCreated && novaPlaylist) {
+            onCreated(novaPlaylist)
+        }
+
+        onClose()
+        setLoading(false)
     }
 
     return (

@@ -7,6 +7,8 @@ import CriarPlaylist from "../components/CriarPlaylist";
 import Skeleton from  '../components/Skeleton'
 import EmptyState from '../components/EstadoVazio'
 import Carrossel from "../components/Carrossel";
+import DeezerSongCard from "../components/DeezerSongCard";
+import { useSearchParams } from "react-router-dom";
 
 export default function Home() {
     const [songs, setSongs] = useState([])
@@ -14,6 +16,13 @@ export default function Home() {
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(false)
     const [showCriar, setShowCriar] = useState(false)
+    const [deezerSongs, setDeezerSongs] = useState([])
+    const [buscaDeezer, setBuscaDeezer] = useState('')
+    const [buscandoDeezer, setBuscandoDeezer] = useState(false)
+    const [categoriasDeezer, setCategoriasDeezer] = useState([])
+    const [artistasDeezer, setArtistasDeezer] = useState([])
+    const [searchParams] = useSearchParams();
+    const termoBusca = searchParams.get('q');
 
     useEffect(() => {
         async function loadData() {
@@ -35,10 +44,46 @@ export default function Home() {
         }
 
         loadData()
+
+        api.get('/deezer/categorias')
+        .then((res) => setCategoriasDeezer(res.data.data))
+        .catch(() => {})
+
+        api.get('/deezer/artistas')
+        .then((res) => setArtistasDeezer(res.data.data))
+        .catch(() => {})
     }, [])
+
+        useEffect(() => {
+    if (!termoBusca) {
+        setDeezerSongs([]);
+        return;
+    }
+
+    setBuscandoDeezer(true);
+    api.get('/deezer/search?q=' + encodeURIComponent(termoBusca))
+        .then((res) => setDeezerSongs(res.data.data))
+        .catch(() => {})
+        .finally(() => setBuscandoDeezer(false));
+}, [termoBusca]);
 
     function handlePlaylistCreated(nova) {
         setPlaylists((antigas) => [nova, ...antigas])
+    }
+
+    async function buscarDeezer(evento) {
+        evento.preventDefault()
+        if (!buscaDeezer.trim()) return
+
+        setBuscandoDeezer(true)
+        try {
+            const resposta = await api.get('/deezer/search?q=' + encodeURIComponent(buscaDeezer))
+            setDeezerSongs(resposta.data.data)
+        } catch {
+            toast.error('Erro ao buscar Deezer')
+        } finally {
+            setBuscandoDeezer(false)
+        }
     }
 
     const hora = new Date().getHours()
@@ -88,52 +133,78 @@ export default function Home() {
 
         {!loading && !error && songs.length > 0 && (
             <>
-            <section className="mt-10">
-                <div className="flex items-center justify-between">
-                    <h2 className="text-2xl font-black">Músicas em alta</h2>
-                    <span className="font-mono text-xs text-muted">
-                        {songs.length} faixas
-                    </span>
-                </div>
-
-              <Carrossel>
+              <Carrossel titulo="Músicas em alta">
                 {songs.map((song) => (
                     <div key={song.id} className="w-44 shrink-0">
                         <SongCard song={song} lista={songs}/>
                     </div>
                 ))}
               </Carrossel>
-            </section>
-
-            <section className="mt-12">
-                <div className="flex items-center justify-between">
-                    <h2 className="text-2xl font-black">Suas Playlists</h2>
-                    <button onClick={() => setShowCriar(true)} className="font-mono text-xs text-accent hover:underline">
-                        + Criar nova
-                    </button>
-                </div>
-
-                {playlists.length === 0 ? (
-                    <div className="mt-5 rounded-2xl border border-dashed border-white/10 p-10 text-center">
-                        <p className="text-4xl">♫</p>
-                        <p className="mt-2 text-muted">Crie sua primeira playlist!</p>
-
-                        <button onClick={() => setShowCriar(true)} className="btn-blood  mt-4 rounded-full px-6 py-2 text-sm font-bold text-cream">
-                            + Nova Playlist
-                        </button>
-                    </div>
-                ) : (
-                   <Carrossel titulo="Suas Playlists">
-                    {playlists.map((playlist) => (
-                        <div key={playlist.id} className="w-44 shrink-0">
-                            <PlaylistCard playlist={playlist}/>
-                        </div>
-                    ))}
-                   </Carrossel>
-                )}
-            </section>
-            </>
+             </>
         )}
+             {termoBusca && (
+    <section className="mt-12">
+        <h2 className="text-2xl font-black">
+            Resultados para "{termoBusca}"
+        </h2>
+
+        {buscandoDeezer && (
+            <p className="mt-4 text-muted">Buscando...</p>
+        )}
+
+        {deezerSongs.length > 0 && (
+            <Carrossel titulo="">
+                {deezerSongs.map((song) => (
+                    <div key={song.id} className="w-44 shrink-0">
+                        <DeezerSongCard song={song} lista={deezerSongs} />
+                    </div>
+                ))}
+            </Carrossel>
+        )}
+
+        {!buscandoDeezer && deezerSongs.length === 0 && (
+            <p className="mt-4 text-muted">Nenhuma música encontrada.</p>
+        )}
+    </section>
+)}
+
+            {categoriasDeezer.map((categoria) => (
+    <Carrossel key={categoria.titulo} titulo={categoria.titulo}>
+        {categoria.musicas.map((song) => (
+            <div key={song.id} className="w-44 shrink-0">
+                <DeezerSongCard song={song} lista={categoria.musicas} />
+            </div>
+        ))}
+    </Carrossel>
+))}
+
+{artistasDeezer.length > 0 && (
+    <section className="mt-12">
+        <h2 className="text-2xl font-black">Artistas populares</h2>
+
+        <div className="mt-5 flex gap-3 overflow-x-auto pb-4" style={{ scrollbarWidth: 'none' }}>
+            {artistasDeezer.map((artista) => (
+                <div key={artista.id} className="group w-36 shrink-0 cursor-pointer rounded-2xl p-3 text-center transition hover:bg-white/5">
+                    <div className="mx-auto h-28 w-28 overflow-hidden rounded-full bg-gradient-to-br from-purple-900/50 to-red-900/30">
+                        {artista.image ? (
+                            <img
+                                src={artista.image}
+                                alt={artista.name}
+                                className="h-full w-full object-cover transition group-hover:scale-110"
+                            />
+                        ) : (
+                            <div className="flex h-full items-center justify-center">
+                                <span className="text-3xl">👤</span>
+                            </div>
+                        )}
+                    </div>
+                    <p className="mt-2 truncate text-sm font-bold">{artista.name}</p>
+                    <p className="text-xs text-muted">{artista.fans} fãs</p>
+                </div>
+            ))}
+        </div>
+    </section>
+)}
 
         {showCriar && (
             <CriarPlaylist onClose={() => setShowCriar(false)} onCreated={handlePlaylistCreated}/>
