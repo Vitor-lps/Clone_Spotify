@@ -5,10 +5,11 @@ import { FaCirclePlay, FaCirclePause } from 'react-icons/fa6'
 import { IoIosMusicalNotes } from 'react-icons/io'
 
 export default function DeezerSongCard({song, lista}) {
-    const {currentSong, isPlaying, playSong, togglePlay} = useState()
+    const {currentSong, isPlaying, playSong, togglePlay} = usePlayer()
     const isCurrent = currentSong && currentSong.id === song.id
 
     function handleClick() {
+        console.log("Clicando na musica", song)
         if (isCurrent) {
             togglePlay()
         }else (
