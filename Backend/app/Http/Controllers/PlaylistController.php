@@ -11,24 +11,31 @@ class PlaylistController extends Controller
 {
     public function index(Request $request)
     {
-        $playlists = $request -> user()
-        ->playlists()
-        ->withCount('songs')
-        ->paginate(15);
+       $user = $request->user();
+
+        if ($user) {
+            $playlists = $user->playlists()->withCount('songs')->latest()->get();
+        } else {
+            $playlists = Playlist::withCount('songa')->latest()->limit(6)->get();
+        }
 
         return PlaylistResource::collection($playlists);
     }
 
     public function store(StorePlaylistRequest $request)
     {
-        $playlist = $request->user()->playlists()->create($request->validated());
+        $playlist = $request->user()->playlists()->create([
+            'name' => $request->validated('name'),
+            'description' => $request->validated('description', ''),
+            'cover' => $request->validated('cover', null),
+        ]);
 
         return new PlaylistResource($playlist);
     }
 
     public function show(Playlist $playlist)
     {
-        return new PlaylistResource($playlist->load('song.album.artist'));
+        return new PlaylistResource($playlist->load('songs.album.artist'));
     }
 
     public function update(StorePlaylistRequest $request, Playlist $playlist)
@@ -49,7 +56,7 @@ class PlaylistController extends Controller
         $request->validate(['song_id' => ['required', 'exists:songs,id']]);
         $playlist->songs()->syncWithoutDetaching([$request->song_id]);
 
-        return new PlaylistResource($playlist->load('song.album.artist'));
+        return new PlaylistResource($playlist->load('songs.album.artist'));
     }
 
     public function removerSong(Playlist $playlist, int $song) {

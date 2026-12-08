@@ -7,11 +7,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class SongResource extends JsonResource
 {
-    /**
-     * Transform the resource into an array.
-     *
-     * @return array<string, mixed>
-     */
     public function toArray(Request $request): array
     {
         return [
@@ -19,7 +14,7 @@ class SongResource extends JsonResource
             'title' => $this->title,
             'duration' => $this->duration,
             'duration_formatted' => $this->duration_formatted,
-            'audio_url' => $this->file_path ? asset('storage/'. $this->file_path) : null,
+            'audio_url' => url('/api/audio/' . $this->id),
             'album' => new AlbumResource($this->whenLoaded('album')),
 
         ];
