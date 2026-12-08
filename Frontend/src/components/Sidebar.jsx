@@ -15,7 +15,7 @@ export default function Sidebar({playlists = [], onPlaylistCreated}) {
         }catch {
             
         }
-        localStorage.removerItem('token')
+        localStorage.removeItem('token')
         toast.info('Até logo!')
         navigate('/login')
      }
