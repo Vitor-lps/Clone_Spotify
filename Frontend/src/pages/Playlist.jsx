@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import api from "../services/api";
 import { formatDuration, formatDate } from "../utils/format";
@@ -7,11 +7,38 @@ import { usePlayer } from "../context/PlayerContext";
 import Skeleton from "../components/Skeleton";
 import EmptyState from "../components/EstadoVazio";
 
-export default function Playlist() {
+export default function Playlist({ onDeleted }) {
     const {id} = useParams()
     const {playSong, currentSong, isPlaying, togglePlay} = usePlayer()
+    const navigate = useNavigate()
     const [playlist, setPlaylist] = useState(null)
     const [loading, setLoading] = useState(true)
+    const [availableSongs, setAvailableSongs] = useState([])
+    const [addingSong, setAddingSong] = useState(false)
+
+    async function addSong(songId) {
+        try {
+            await api.post(`/playlists/${id}/songs`, { song_id: songId })
+            const response = await api.get(`/playlists/${id}`)
+            setPlaylist(response.data.data)
+            setAvailableSongs((current) => current.filter((song) => String(song.id) !== String(songId)))
+            toast.success('Música adicionada à playlist')
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Não foi possível adicionar a música.')
+        }
+    }
+
+    async function deletePlaylist() {
+        if (!window.confirm('Excluir esta playlist?')) return
+        try {
+            await api.delete(`/playlists/${id}`)
+            toast.success('Playlist excluída')
+            onDeleted?.(id)
+            navigate('/home')
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Não foi possível excluir a playlist.')
+        }
+    }
 
     useEffect(() => {
         async function loadPlaylist() {
@@ -26,6 +53,10 @@ export default function Playlist() {
         }
         loadPlaylist()
     }, [id])
+
+    useEffect(() => {
+        api.get('/songs').then((res) => setAvailableSongs(res.data.data || [])).catch(() => {})
+    }, [])
 
     if (loading) {
         return (
@@ -53,9 +84,15 @@ export default function Playlist() {
                     <p className="font-mono text-xs uppercase tracking-widest text-accent">Playlist</p>
                     <h2 className="mt-2 text-5xl font-black tracking-tight">{playlist.name}</h2>
                     <p className="mt-2 text-muted">{playlist.description}</p>
-                    <p className="mt-3 font-mono text-sm text-muted">{playlist.songs.length} músicas ° criada  em {formatDate(playlist.created_at)}</p>
+                    <p className="mt-3 font-mono text-sm text-muted">{playlist.songs.length} músicas · criada em {formatDate(playlist.created_at)}</p>
+                </div>
+                <div className="flex gap-3 sm:ml-auto">
+                    <button onClick={() => setAddingSong((value) => !value)} className="rounded-full bg-accent px-5 py-2.5 text-sm font-bold text-ink">{addingSong ? 'Fechar músicas' : '+ Adicionar música'}</button>
+                    <button onClick={deletePlaylist} className="rounded-full border border-red-500/50 px-5 py-2.5 text-sm font-bold text-red-300 hover:bg-red-500/10">Excluir playlist</button>
                 </div>
             </header>
+
+            {addingSong && <section className="mt-6 rounded-2xl bg-white/5 p-4"><h3 className="font-bold">Escolha uma música</h3><div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{availableSongs.filter((song) => !playlist.songs.some((added) => String(added.id) === String(song.id))).map((song) => <button key={song.id} onClick={() => addSong(song.id)} className="truncate rounded-xl bg-black/20 px-4 py-3 text-left text-sm hover:bg-white/10">+ {song.title}</button>)}</div></section>}
 
             <ol className="mt-10 divide-y divide-white/5">{playlist.songs.map((song, index) => {
                 const isCurrent = currentSong && currentSong.id === song.id

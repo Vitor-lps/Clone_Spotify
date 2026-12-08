@@ -10,7 +10,7 @@ import Carrossel from "../components/Carrossel";
 import DeezerSongCard from "../components/DeezerSongCard";
 import { useSearchParams } from "react-router-dom";
 
-export default function Home() {
+export default function Home({ onCreated }) {
     const [songs, setSongs] = useState([])
     const [playlists, setPlaylists] = useState([])
     const [loading, setLoading] = useState(true)
@@ -23,6 +23,10 @@ export default function Home() {
     const [artistasDeezer, setArtistasDeezer] = useState([])
     const [searchParams] = useSearchParams();
     const termoBusca = searchParams.get('q');
+    const buscandoPlaylists = searchParams.get('tipo') === 'playlists';
+    const playlistsFiltradas = playlists.filter((playlist) =>
+        playlist.name?.toLowerCase().includes((termoBusca || '').toLowerCase())
+    );
 
     useEffect(() => {
         async function loadData() {
@@ -69,6 +73,7 @@ export default function Home() {
 
     function handlePlaylistCreated(nova) {
         setPlaylists((antigas) => [nova, ...antigas])
+        onCreated?.(nova)
     }
 
     async function buscarDeezer(evento) {
@@ -105,7 +110,18 @@ export default function Home() {
             </button>
         </div>
 
-        {loading  && (
+        {buscandoPlaylists && (
+            <section className="mt-10">
+                <h2 className="text-2xl font-black">{termoBusca ? `Playlists para "${termoBusca}"` : 'Suas playlists'}</h2>
+                {loading ? <p className="mt-4 text-muted">Carregando playlists...</p> : playlistsFiltradas.length ? (
+                    <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+                        {playlistsFiltradas.map((playlist) => <PlaylistCard key={playlist.id} playlist={playlist} />)}
+                    </div>
+                ) : <p className="mt-4 text-muted">Nenhuma playlist encontrada.</p>}
+            </section>
+        )}
+
+        {!buscandoPlaylists && !termoBusca && loading  && (
             <div className="mt-10 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                 {[1, 2, 3, 4, 5, 6].map((item) => (
                     <div key={item}>
@@ -117,21 +133,21 @@ export default function Home() {
             </div>
         )}
 
-        {!loading && error && (
+        {!buscandoPlaylists && !termoBusca && !loading && error && (
             <div className="mt-10">
                 <EmptyState title="Servidor fora do ar"
                 description="Verifique sua conexão e tente novamente"/>
             </div>
         )}
 
-       {!loading && !error && songs.length === 0 && (
+        {!buscandoPlaylists && !termoBusca && !loading && !error && songs.length === 0 && (
             <div className="mt-10">
                 <EmptyState title="Nenhuma música por aqui"
                 description="adicione músicas"/>
             </div>
         )}
 
-        {!loading && !error && songs.length > 0 && (
+        {!buscandoPlaylists && !termoBusca && !loading && !error && songs.length > 0 && (
             <>
               <Carrossel titulo="Músicas em alta">
                 {songs.map((song) => (
@@ -142,7 +158,7 @@ export default function Home() {
               </Carrossel>
              </>
         )}
-             {termoBusca && (
+             {!buscandoPlaylists && termoBusca && (
     <section className="mt-12">
         <h2 className="text-2xl font-black">
             Resultados para "{termoBusca}"
@@ -168,7 +184,7 @@ export default function Home() {
     </section>
 )}
 
-            {categoriasDeezer.map((categoria) => (
+{!buscandoPlaylists && !termoBusca && categoriasDeezer.map((categoria) => (
     <Carrossel key={categoria.titulo} titulo={categoria.titulo}>
         {categoria.musicas.map((song) => (
             <div key={song.id} className="w-44 shrink-0">
@@ -178,7 +194,7 @@ export default function Home() {
     </Carrossel>
 ))}
 
-{artistasDeezer.length > 0 && (
+{!buscandoPlaylists && !termoBusca && artistasDeezer.length > 0 && (
     <section className="mt-12">
         <h2 className="text-2xl font-black">Artistas populares</h2>
 

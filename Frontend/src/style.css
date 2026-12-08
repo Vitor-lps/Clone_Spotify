@@ -17,6 +17,10 @@ body {
   font-family: var(--font-display);
 }
 
+button {
+  cursor: pointer;
+}
+
 /* ===== SCROLLBAR KOKUSHIBO ===== */
 ::-webkit-scrollbar {
   width: 8px;

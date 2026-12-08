@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {toast} from 'react-toastify'
 import api from '../services/api'
 
@@ -6,34 +6,47 @@ export default function CriarPlaylist({onClose, onCreated}) {
     const [name, setName] = useState('')
     const [description, setDescription] = useState('')
     const [loading, setLoading] = useState(false)
+    const [songs, setSongs] = useState([])
+    const [selectedSongs, setSelectedSongs] = useState([])
+
+    useEffect(() => {
+        api.get('/songs').then((res) => setSongs(res.data.data || [])).catch(() => {})
+    }, [])
 
     async function handleSubmit(evento) {
         evento.preventDefault();
-        setLoading(true)
-
-        let novaPlaylist = null
-
-        try {
-            const resposta = await api.post('/playlists', {
-                name,
-                description,
-            });
-
-            novaPlaylist = resposta.data.data
-        }catch (erro) {
-            toast.error('Erro ao criar playlist')
-            setLoading(false)
+        const nome = name.trim()
+        if (!nome) {
+            toast.error('Informe um nome para a playlist')
             return
         }
 
-        toast.success('Playlist criada')
+        setLoading(true)
+        try {
+            const resposta = await api.post('/playlists', {
+                name: nome,
+                description: description.trim(),
+            });
 
-        if (onCreated && novaPlaylist) {
-            onCreated(novaPlaylist)
+            const novaPlaylist = resposta.data.data
+            if (novaPlaylist?.id && selectedSongs.length) {
+                await Promise.all(selectedSongs.map((songId) =>
+                    api.post(`/playlists/${novaPlaylist.id}/songs`, { song_id: songId })
+                ))
+            }
+            toast.success('Playlist criada')
+
+            if (onCreated && novaPlaylist) {
+                onCreated(novaPlaylist)
+            }
+
+            onClose()
+        } catch (erro) {
+            const mensagem = erro.response?.data?.message || 'Não foi possível criar a playlist. Tente novamente.'
+            toast.error(mensagem)
+        } finally {
+            setLoading(false)
         }
-
-        onClose()
-        setLoading(false)
     }
 
     return (
@@ -57,6 +70,19 @@ export default function CriarPlaylist({onClose, onCreated}) {
                  onChange={(e) => setDescription(e.target.value)}
                  className="mt-2 w-full rounded-xl bg-white/5 px-4 py-3 outline-none ring-accent focus:ring-2" placeholder="O que tem nessa playlist?"
                  rows={3}/>
+
+                 <fieldset className="mt-4">
+                    <legend className="text-sm text-muted">Adicionar músicas</legend>
+                    <div className="mt-2 max-h-40 space-y-1 overflow-y-auto rounded-xl bg-white/5 p-2">
+                        {songs.map((song) => (
+                            <label key={song.id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-white/5">
+                                <input type="checkbox" checked={selectedSongs.includes(song.id)} onChange={() => setSelectedSongs((current) => current.includes(song.id) ? current.filter((id) => id !== song.id) : [...current, song.id])} />
+                                <span className="truncate">{song.title}</span>
+                            </label>
+                        ))}
+                        {!songs.length && <p className="px-2 py-1 text-xs text-muted">Nenhuma música disponível.</p>}
+                    </div>
+                 </fieldset>
 
                  <div className="mt-6 flex gap-3">
                     <button type="button"

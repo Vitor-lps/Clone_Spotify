@@ -3,9 +3,9 @@ import { useState } from "react";
 import {toast} from 'react-toastify'
 import api from '../services/api'
 import CriarPlaylist from './CriarPlaylist'
-import { IoMdSearch, IoIosMusicalNotes } from "react-icons/io";
+import { IoMdSearch, IoMdHome, IoIosMusicalNotes } from "react-icons/io";
 
-export default function Sidebar({playlists = []}) {
+export default function Sidebar({playlists = [], onPlaylistCreated}) {
      const [showCriar, setShowCriar] = useState(false)
      const navigate = useNavigate()
 
@@ -29,7 +29,13 @@ export default function Sidebar({playlists = []}) {
         </div>
 
         <nav className="flex flex-col gap-1 px-4">
-            <NavLink to="/"
+            <NavLink to="/home"
+            className={({isActive}) =>
+            isActive ? 'flex items-center gap-3 rounded-lg bg-white/10 px-4 py-3 text-sm font-bold text-cream' : 'flex items-center gap-3 rounded-lg px-4 py-3 text-sm text-muted transition hover:text-cream hover:bg-white/5'}>
+                <span className="text-lg"><IoMdHome /></span>
+                Início
+            </NavLink>
+            <NavLink to="/home?tipo=playlists"
             className={({isActive}) =>
             isActive ? 'flex items-center gap-3 rounded-lg bg-white/10 px-4 py-3 text-sm font-bold text-cream' : 'flex items-center gap-3 rounded-lg px-4 py-3 text-sm text-muted transition hover:text-cream hover:bg-white/5'}>
                 <span className="text-lg"><IoMdSearch /></span>
@@ -80,7 +86,10 @@ export default function Sidebar({playlists = []}) {
         </div>
 
         {showCriar && (
-            <CriarPlaylist onClose={() => setShowCriar(false)}/>
+            <CriarPlaylist
+                onClose={() => setShowCriar(false)}
+                onCreated={onPlaylistCreated}
+            />
         )}
      </aside>  
     );

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { cloneElement, useEffect, useState } from 'react'
 import { BrowserRouter, Route, Routes, Navigate } from 'react-router-dom'
 import { ToastContainer } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
@@ -12,6 +12,7 @@ import Login from './pages/Login'
 import Register from './pages/Register'
 import Home from './pages/Home'
 import Playlist from './pages/Playlist'
+import Profile from './pages/Profile'
 
 function ProtectedRoute({children}) {
   const token = localStorage.getItem('token')
@@ -21,6 +22,14 @@ function ProtectedRoute({children}) {
 function AppLayout({children}) {
   const [playlists, setPlaylists] = useState([])
 
+  function handlePlaylistCreated(playlist) {
+    setPlaylists((current) => [playlist, ...current.filter((item) => item.id !== playlist.id)])
+  }
+
+  function handlePlaylistDeleted(id) {
+    setPlaylists((current) => current.filter((item) => String(item.id) !== String(id)))
+  }
+
   useEffect(() => {
     api.get('/playlists')
     .then((res) => setPlaylists(res.data.data))
@@ -28,10 +37,10 @@ function AppLayout({children}) {
   }, [])
   return (
     <div className='flex h-screen overflow-hidden'>
-      <Sidebar playlists={playlists}/>
+      <Sidebar playlists={playlists} onPlaylistCreated={handlePlaylistCreated}/>
       <div className='flex min-w-0 flex-1 flex-col'>
         <TopBar/>
-        <main className='flex-1 overflow-y-auto'>{children}</main>
+        <main className='flex-1 overflow-y-auto'>{cloneElement(children, { onDeleted: handlePlaylistDeleted, onCreated: handlePlaylistCreated })}</main>
         <PlayerBar/>
       </div>
     </div>
@@ -56,6 +65,12 @@ export default function App() {
       <Route path='/playlist/:id' element={<ProtectedRoute>
         <AppLayout>
           <Playlist/>
+        </AppLayout>
+      </ProtectedRoute>}/>
+
+      <Route path='/profile' element={<ProtectedRoute>
+        <AppLayout>
+          <Profile/>
         </AppLayout>
       </ProtectedRoute>}/>
     </Routes>

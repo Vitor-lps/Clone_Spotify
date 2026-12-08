@@ -1,36 +1,55 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { IoMdSearch } from "react-icons/io";
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 
 export default function TopBar() {
     const [termo, setTermo] = useState('');
-    const navigate = useNavigate()
+    const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const buscandoPlaylists = searchParams.get('tipo') === 'playlists';
+
+    useEffect(() => {
+        setTermo(searchParams.get('q') ?? '');
+    }, [searchParams]);
+
+    function handleSubmit(evento) {
+        evento.preventDefault();
+        const busca = termo.trim();
+        if (!busca) return;
+        navigate(`/home?${buscandoPlaylists ? 'tipo=playlists&' : ''}q=${encodeURIComponent(busca)}`);
+    }
 
     function handleChange(evento) {
-       evento.preventDefault()
-       if(!termo.trim()) return
-       navigate('/home?q=' + encodeURIComponent(termo))
+        const novoTermo = evento.target.value;
+        setTermo(novoTermo);
+
+        // O botão nativo "x" do input type=search envia um valor vazio.
+        // Remover q da URL faz a Home voltar a renderizar o conteúdo padrão.
+        if (!novoTermo) {
+            navigate(buscandoPlaylists ? '/home?tipo=playlists' : '/home', { replace: true });
+        }
     }
 
     return (
         <header className="flex items-center justify-between gap-4 border-b border-white/5 px-8 py-6">
-            <form onSubmit={handleChange} className='relative w-72'>
+            <form onSubmit={handleSubmit} role="search" className='relative w-72'>
                 <input
                     type="search"
                     value={termo}
-                    onChange={(e) => setTermo(e.target.value)}
-                    placeholder="Buscar músicas, álbuns, artistas..."
+                    onChange={handleChange}
+                    placeholder={buscandoPlaylists ? 'Buscar playlists...' : 'Buscar músicas, álbuns, artistas...'}
+                    aria-label={buscandoPlaylists ? 'Buscar playlists' : 'Buscar músicas, álbuns ou artistas'}
                     className="w-full rounded-full bg-white/5 py-2.5 pl-10 pr-4 text-sm outline-none ring-accent transition focus:ring-2"
                 />
-                <button type='submit' className='absolute left-3.5 top-1/2 -translate-y-1/2 text-muted'><IoMdSearch /></button>
+                <button type='submit' aria-label="Pesquisar" className='absolute left-3.5 top-1/2 -translate-y-1/2 text-muted'><IoMdSearch /></button>
             </form>
 
-            <div className="flex items-center gap-2 rounded-full bg-black/40 py-1 pl-1 pr-3">
+            <Link to="/profile" className="flex items-center gap-2 rounded-full bg-black/40 py-1 pl-1 pr-3 transition hover:bg-white/10" aria-label="Abrir perfil">
                 <div className="flex h-7 w-7 items-center justify-center rounded-full bg-accent text-xs font-bold text-black">
                     V
                 </div>
                 <span className="text-sm font-bold">Vitor</span>
-            </div>
+            </Link>
         </header>
     );
 }
