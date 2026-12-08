@@ -117,3 +117,11 @@ button {
 .pulse-blood {
   animation: pulse-red 2s ease infinite;
 }
+
+@keyframes vinyl-spin {
+  to { transform: rotate(360deg); }
+}
+
+.vinyl-spin {
+  animation: vinyl-spin 8s linear infinite;
+}

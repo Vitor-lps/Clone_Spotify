@@ -43,9 +43,18 @@ export default function Sidebar({playlists = [], onPlaylistCreated}) {
             </NavLink>
         </nav>
 
+        <div className="mt-2 flex justify-end px-4">
+            <button
+                onClick={() => setShowCriar(true)}
+                className="flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-bold text-cream shadow-lg transition hover:brightness-110"
+            >
+                <span aria-hidden="true" className="text-lg leading-none">+</span>
+                Criar playlist
+            </button>
+        </div>
+
         <div className="mt-6 flex items-center justify-between px-6">
             <p className="font-mono text-xs uppercase tracking-widest text-muted">Sua Biblioteca</p>
-            <button onClick={() => setShowCriar(true)} className="text-lg text-muted transition hover:text-accent hover:rotate-90" title="Criar playlist">+</button>
         </div>
 
         <div className="mt-3 flex-1 overflow-y-auto px-4">

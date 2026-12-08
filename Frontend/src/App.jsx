@@ -13,6 +13,7 @@ import Register from './pages/Register'
 import Home from './pages/Home'
 import Playlist from './pages/Playlist'
 import Profile from './pages/Profile'
+import NowPlaying from './pages/NowPlaying'
 
 function ProtectedRoute({children}) {
   const token = localStorage.getItem('token')
@@ -71,6 +72,12 @@ export default function App() {
       <Route path='/profile' element={<ProtectedRoute>
         <AppLayout>
           <Profile/>
+        </AppLayout>
+      </ProtectedRoute>}/>
+
+      <Route path='/now-playing' element={<ProtectedRoute>
+        <AppLayout>
+          <NowPlaying/>
         </AppLayout>
       </ProtectedRoute>}/>
     </Routes>

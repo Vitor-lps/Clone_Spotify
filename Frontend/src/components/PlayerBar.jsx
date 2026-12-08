@@ -1,11 +1,13 @@
 import { usePlayer } from "../context/PlayerContext";
 import { formatDuration } from "../utils/format";
 import { FaVolumeUp, FaVolumeDown, FaVolumeMute } from "react-icons/fa";
-import { FaCirclePlay, FaCirclePause } from "react-icons/fa6";
 import { GrChapterNext, GrChapterPrevious } from "react-icons/gr";
 import { IoIosMusicalNotes } from "react-icons/io";
+import { FaCirclePlay, FaCirclePause } from "react-icons/fa6";
+import { useNavigate } from "react-router-dom";
 
 export default function PlayerBar() {
+    const navigate = useNavigate()
     const {
         currentSong,
         isPlaying,
@@ -26,13 +28,13 @@ export default function PlayerBar() {
 
             {/* ESQUERDA */}
             <div className="flex min-w-0 w-[30%] items-center gap-3">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-purple-900/50 to-red-900/30">
+                <button type="button" onClick={() => currentSong && navigate('/now-playing')} disabled={!currentSong} aria-label="Abrir música em reprodução" className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br from-purple-900/50 to-red-900/30 transition hover:scale-105 disabled:cursor-default">
                     {currentSong?.album?.cover ? (
                         <img src={currentSong.album.cover} alt={currentSong.title} className="h-full w-full rounded-lg object-cover" />
                     ) : (
                         <span className="text-xl"><IoIosMusicalNotes /></span>
                     )}
-                </div>
+                </button>
 
                 <div className="min-w-0">
                     {currentSong ? (
@@ -53,7 +55,13 @@ export default function PlayerBar() {
                         <GrChapterPrevious />
                     </button>
 
-                    <button onClick={togglePlay} className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-black transition hover:scale-110">
+                    <button
+                        type="button"
+                        onClick={togglePlay}
+                        disabled={!currentSong}
+                        aria-label={isPlaying ? 'Pausar' : 'Reproduzir'}
+                        className="text-xl text-cream transition hover:scale-110 disabled:cursor-default disabled:opacity-50"
+                    >
                         {isPlaying ? <FaCirclePause /> : <FaCirclePlay />}
                     </button>
 
